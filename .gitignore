@@ -1,0 +1,14 @@
+# Binaries
+/binaries/
+*.exe
+
+# Test artifacts
+*.test
+*.out
+coverage.html
+
+# Editor
+.idea/
+.vscode/
+*.swp
+.DS_Store

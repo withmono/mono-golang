@@ -70,6 +70,8 @@ var (
 	ErrNetwork = errors.New("mono: network error")
 	// ErrTimeout is returned when the request timed out.
 	ErrTimeout = errors.New("mono: request timed out")
+	// ErrInvalidSignature is returned when a webhook signature check fails.
+	ErrInvalidSignature = errors.New("mono: invalid webhook signature")
 )
 
 // Error is returned for any failed Mono API request. It preserves the HTTP

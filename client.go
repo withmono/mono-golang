@@ -9,6 +9,7 @@
 package mono
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -29,6 +30,8 @@ type Client struct {
 	apiKey   string
 	http     *http.Client
 	realtime bool
+	logger   *slog.Logger
+	debug    bool
 
 	// Resource groups.
 	Customers        *Customers
@@ -76,6 +79,31 @@ func WithHTTPClient(httpClient *http.Client) Option {
 func WithRealtime() Option {
 	return func(c *Client) {
 		c.realtime = true
+	}
+}
+
+// WithLogger configures a *slog.Logger used for request logging. Each
+// completed request is logged at Info level with method, path, status,
+// duration_ms and bytes; failed requests (no response) at Error level. In
+// debug mode, request and response bodies are additionally logged at Debug
+// level.
+//
+// Request headers are never logged. The API key travels only in the
+// `mono-sec-key` header, so it can never appear in log output.
+func WithLogger(logger *slog.Logger) Option {
+	return func(c *Client) {
+		if logger != nil {
+			c.logger = logger
+		}
+	}
+}
+
+// WithDebug enables debug-level request logging (raw request and response
+// bodies). It only has an effect when a logger is configured via
+// WithLogger.
+func WithDebug(debug bool) Option {
+	return func(c *Client) {
+		c.debug = debug
 	}
 }
 

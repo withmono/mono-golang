@@ -3,6 +3,14 @@
 Per the engineering standard, places where the documentation was unclear are
 implemented from the documented contract and recorded here for review.
 
+## Webhook event envelope
+
+`ParseWebhookEvent` assumes deliveries carry a top-level `event` field
+(falling back to `type` when absent) plus a `data` object. Parsing is
+defensive: a missing or non-object `data` yields an empty (non-nil) map, and
+only the presence of a top-level JSON object is required. Confirm the exact
+envelope against the published webhook guide.
+
 ## Webhook verification algorithm
 
 `VerifyWebhookSignature` computes HMAC-SHA256 (hex) of the raw request body

@@ -74,6 +74,33 @@ client := mono.New("your-mono-sec-key",
 )
 ```
 
+## Logging
+
+Configure a `log/slog` logger to log every completed request, and optionally
+enable debug mode for raw bodies:
+
+```go
+import (
+	"log/slog"
+	"os"
+)
+
+client := mono.New("your-mono-sec-key",
+	mono.WithLogger(slog.New(slog.NewJSONHandler(os.Stdout, nil))),
+	mono.WithDebug(true), // also log request/response bodies
+)
+```
+
+Each completed request is logged at `Info` level with `method`, `path` (full
+request path including query), `status`, `duration_ms` and `bytes`. In debug
+mode the raw `request_body` and `response_body` are additionally logged at
+`Debug` level. Failed requests (no response, e.g. network errors or
+timeouts) are logged at `Error` level with `method`, `path` and the error.
+
+**Redaction:** request headers are never logged — only method/path/status/
+duration/bytes (and bodies in debug mode). The API key travels only in the
+`mono-sec-key` header, so it can never appear in log output.
+
 ## Resources
 
 | Resource | Access | Example |
@@ -166,6 +193,46 @@ func webhookHandler(w http.ResponseWriter, r *http.Request) {
 	// process the event
 }
 ```
+
+Parse deliveries and route them by event type with `WebhookDispatcher` —
+verify, parse, dispatch:
+
+```go
+import "errors"
+
+dispatcher := mono.NewWebhookDispatcher().
+	Register("payment.completed", func(e mono.WebhookEvent) error {
+		// e.Data holds the decoded "data" object
+		return nil
+	}).
+	Register("customer.created", func(e mono.WebhookEvent) error {
+		return nil
+	})
+
+func webhookHandler(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	signature := r.Header.Get("mono-webhook-secret")
+
+event, err := dispatcher.Handle("your-webhook-secret", signature, body)
+	if err != nil {
+		if errors.Is(err, mono.ErrInvalidSignature) {
+			http.StatusUnauthorized(w)
+			return
+		}
+		http.StatusInternalServerError(w)
+		return
+	}
+	_ = event // already routed to the registered handler
+}
+```
+
+`Handle` verifies the signature first and returns `mono.ErrInvalidSignature`
+when it is invalid; no handler runs in that case. For manual parsing, use
+`ParseWebhookEvent`: the event name comes from the top-level `event` field
+(falling back to `type`), and `Data` is the decoded `data` object (an empty
+map when absent or not an object). `Dispatch` returns the parsed event with a
+nil error when no handler is registered for that event; handler errors
+propagate.
 
 ## Testing
 

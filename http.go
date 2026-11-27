@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // QueryParams holds optional query string parameters for a request.
@@ -35,13 +36,15 @@ type Response[T any] struct {
 //
 // Requests are never retried automatically.
 func do[T any](c *Client, ctx context.Context, method, path string, query QueryParams, reqBody any, out *T) (*Response[T], error) {
+	var reqPayload []byte
 	var body io.Reader
 	if reqBody != nil {
-		payload, err := json.Marshal(reqBody)
+		var err error
+		reqPayload, err = json.Marshal(reqBody)
 		if err != nil {
 			return nil, fmt.Errorf("mono: encoding request body: %w", err)
 		}
-		body = bytes.NewReader(payload)
+		body = bytes.NewReader(reqPayload)
 	}
 
 	endpoint := c.baseURL + path
@@ -64,8 +67,17 @@ func do[T any](c *Client, ctx context.Context, method, path string, query QueryP
 		req.Header.Set("x-realtime", "1")
 	}
 
+	start := time.Now()
 	res, err := c.http.Do(req)
 	if err != nil {
+		if c.logger != nil {
+			// Headers are never logged, so the API key cannot appear.
+			c.logger.Error("mono request failed",
+				"method", method,
+				"path", req.URL.RequestURI(),
+				"error", err,
+			)
+		}
 		return nil, &Error{
 			Kind: classifyTransportError(ctx, err),
 			Err:  err,
@@ -79,6 +91,23 @@ func do[T any](c *Client, ctx context.Context, method, path string, query QueryP
 			HTTPStatus: res.StatusCode,
 			Kind:       KindNetwork,
 			Err:        err,
+		}
+	}
+
+	if c.logger != nil {
+		fields := []any{
+			"method", method,
+			"path", req.URL.RequestURI(),
+			"status", res.StatusCode,
+			"duration_ms", int(time.Since(start).Milliseconds()),
+			"bytes", len(raw),
+		}
+		c.logger.Info("mono request", fields...)
+		if c.debug {
+			c.logger.Debug("mono request bodies", append(fields,
+				"request_body", string(reqPayload),
+				"response_body", string(raw),
+			)...)
 		}
 	}
 

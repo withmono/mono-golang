@@ -1,0 +1,16 @@
+name: mono-golang
+id: ari:cloud:compass:29cd7a8b-9488-4358-9dd7-8cca05129392:component/3b94f211-4b85-4566-964f-bfc114313b80/2e07eee2-d722-4315-9b95-5f29b4d8d474
+description: null
+configVersion: 1
+typeId: SERVICE
+fields:
+  tier: 4
+links:
+  - name: null
+    type: REPOSITORY
+    url: https://github.com/withmono/mono-golang
+relationships:
+  DEPENDS_ON: []
+labels:
+  - source:github
+customFields: null

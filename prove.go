@@ -12,9 +12,11 @@ type Prove struct {
 }
 
 // BlacklistCustomerRequest is the request body for blacklisting a Prove
-// customer.
+// customer. Code is one of 101-105 (see the Mono Prove blacklist reasons).
 type BlacklistCustomerRequest struct {
-	CustomerReference string `json:"customer_reference"`
+	Reference string `json:"reference"`
+	Reason    string `json:"reason"`
+	Code      string `json:"code"`
 }
 
 // BlacklistCustomer blacklists a customer from data sharing.
@@ -35,12 +37,35 @@ func (r *Prove) FetchCustomerDetails(ctx context.Context, reference string) (*Re
 	return do(r.client, ctx, http.MethodGet, "/v1/prove/customers/"+reference, nil, nil, &data)
 }
 
-// InitiateProveRequest is the request body for initiating a Prove data
-// share for a customer.
+// ProveIdentity is an identity document supplied for a Prove customer.
+type ProveIdentity struct {
+	Type   string `json:"type,omitempty"`
+	Number string `json:"number,omitempty"`
+}
+
+// ProveCustomer is the customer object supplied when initiating a Prove
+// session.
+type ProveCustomer struct {
+	ID       string         `json:"id,omitempty"`
+	Name     string         `json:"name,omitempty"`
+	Phone    string         `json:"phone,omitempty"`
+	Address  string         `json:"address,omitempty"`
+	Email    string         `json:"email,omitempty"`
+	Identity *ProveIdentity `json:"identity,omitempty"`
+}
+
+// InitiateProveRequest is the request body for initiating a Prove session.
+//
+// KycLevel is one of "tier_1", "tier_2", "tier_3" or "custom". Identities
+// is required when KycLevel is "custom" and must contain at least "bvn" or
+// "nin". BankAccounts controls whether bank account details are verified.
 type InitiateProveRequest struct {
-	CustomerReference string `json:"customer_reference"`
-	Email             string `json:"email,omitempty"`
-	PhoneNumber       string `json:"phone_number,omitempty"`
+	Customer     ProveCustomer `json:"customer"`
+	Reference    string        `json:"reference"`
+	RedirectURL  string        `json:"redirect_url"`
+	KycLevel     string        `json:"kyc_level"`
+	Identities   []string      `json:"identities,omitempty"`
+	BankAccounts bool          `json:"bank_accounts"`
 }
 
 // InitiateProve initiates a Prove data share for a customer.
@@ -56,9 +81,9 @@ func (r *Prove) RevokeDataAccess(ctx context.Context, reference string) (*Respon
 }
 
 // WhitelistCustomerRequest is the request body for whitelisting a Prove
-// customer.
+// customer that was previously blacklisted.
 type WhitelistCustomerRequest struct {
-	CustomerReference string `json:"customer_reference"`
+	Reference string `json:"reference"`
 }
 
 // WhitelistCustomer whitelists a customer for data sharing.

@@ -2,6 +2,7 @@ package mono
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -68,6 +69,83 @@ func TestBaseURLOverride(t *testing.T) {
 	}
 	if gotPath != "/v3/institutions" {
 		t.Errorf("path = %q, want /v3/institutions", gotPath)
+	}
+}
+
+// The live API returns a string "status" ("successful"/"failed") and no
+// "success" field. The decoder must accept that shape as well as the
+// numeric-status envelope used by the tests and documentation.
+func TestStringStatusEnvelope(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"status":"successful","message":"Request completed successfully","timestamp":"2026-12-09T14:10:34.461Z","data":{"id":"cust-1","name":"Ada"},"meta":{"total":1}}`)
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	resp, err := c.Customers.RetrieveACustomer(context.Background(), "cust-1")
+	if err != nil {
+		t.Fatalf("RetrieveACustomer: %v", err)
+	}
+	if resp.Status != http.StatusOK {
+		t.Errorf("Status = %d, want 200", resp.Status)
+	}
+	if resp.StatusText != "successful" {
+		t.Errorf("StatusText = %q, want successful", resp.StatusText)
+	}
+	if !resp.Success {
+		t.Error("Success = false, want true")
+	}
+	if resp.Message != "Request completed successfully" {
+		t.Errorf("Message = %q", resp.Message)
+	}
+	if resp.Data.ID != "cust-1" {
+		t.Errorf("Data.ID = %q, want cust-1", resp.Data.ID)
+	}
+}
+
+func TestStringStatusErrorEnvelope(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		io.WriteString(w, `{"status":"failed","message":"Invalid payload","timestamp":"2026-12-09T14:10:35.063Z","data":null}`)
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	_, err := c.Connect.Accounts.GetCustomerAccounts(context.Background(), nil)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if !errors.Is(err, ErrValidation) {
+		t.Fatalf("errors.Is(%v, ErrValidation) = false", err)
+	}
+	var apiErr *Error
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("error type = %T, want *mono.Error", err)
+	}
+	if apiErr.StatusText != "failed" {
+		t.Errorf("StatusText = %q, want failed", apiErr.StatusText)
+	}
+	if apiErr.Message != "Invalid payload" {
+		t.Errorf("Message = %q, want Invalid payload", apiErr.Message)
+	}
+}
+
+func TestBareArrayResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `[{"id":"bank-1","name":"Mono Bank"}]`)
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv)
+	resp, err := c.Lookup.BanksListingNip(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("BanksListingNip: %v", err)
+	}
+	if !resp.Success || resp.Status != http.StatusOK {
+		t.Errorf("envelope = (status %d, success %v), want (200, true)", resp.Status, resp.Success)
+	}
+	if string(resp.RawData) != `[{"id":"bank-1","name":"Mono Bank"}]` {
+		t.Errorf("RawData = %s", resp.RawData)
 	}
 }
 

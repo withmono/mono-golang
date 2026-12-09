@@ -81,8 +81,12 @@ var (
 type Error struct {
 	// HTTPStatus is the HTTP status code (0 for network failures).
 	HTTPStatus int
-	// StatusCode is the "status" field from the Mono response body, if present.
+	// StatusCode is the numeric "status" field from the Mono response body,
+	// if present.
 	StatusCode int
+	// StatusText is the string "status" field from the Mono response body
+	// (for example "failed"), if present.
+	StatusText string
 	// Message is the Mono-provided error message, if any.
 	Message string
 	// Data is the raw "data" payload from the Mono error response, if any.
@@ -168,14 +172,17 @@ func newAPIError(status int, raw []byte) *Error {
 	}
 	// The error body is decoded defensively: it may be empty or non-JSON.
 	var body struct {
-		Status  int             `json:"status"`
+		Status  json.RawMessage `json:"status"`
 		Message string          `json:"message"`
 		Data    json.RawMessage `json:"data"`
 	}
 	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &body)
 	}
-	e.StatusCode = body.Status
+	if code, text, _, ok := decodeEnvelopeStatus(body.Status); ok {
+		e.StatusCode = code
+		e.StatusText = text
+	}
 	e.Message = body.Message
 	e.Data = body.Data
 	return e

@@ -159,20 +159,6 @@ func TestDirectDebitRoutes(t *testing.T) {
 			wantQuery:  QueryParams{"reference": "ref_456"},
 		},
 		{
-			name: "SignedMandateApiReferenceDeprecated",
-			call: func(d *DirectDebit) error {
-				_, err := d.SignedMandateApiReferenceDeprecated(ctx, CreateMandateRequest{
-					Customer:      "customer_123",
-					BankCode:      "023",
-					AccountNumber: "0123456789",
-					Amount:        100000,
-				})
-				return err
-			},
-			wantMethod: http.MethodPost,
-			wantPath:   "/v3/payments/mandates",
-		},
-		{
 			name: "TogglePartialSweep",
 			call: func(d *DirectDebit) error {
 				_, err := d.TogglePartialSweep(ctx, "mandate_123", TogglePartialSweepRequest{PartialSweep: true})

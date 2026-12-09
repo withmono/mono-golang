@@ -61,7 +61,7 @@ Distinct documented operations that share a route are separate methods:
 `InitiateRecurringFundRequest`, `InitiateAccountLinking` vs
 `AccountReauthorisation`, `RetrieveAMandate` vs
 `RetrieveAMandateViaReference` (the latter sends a `reference` query
-parameter), `CreateAMandate` vs `SignedMandateApiReferenceDeprecated`.
+parameter).
 
 ## Typed response models
 

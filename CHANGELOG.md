@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data` decoding), `WebhookDispatcher` (`Register`, `Dispatch`, `Handle`)
   and the `ErrInvalidSignature` sentinel error.
 
+### Removed
+
+- `DirectDebit.SignedMandateApiReferenceDeprecated` (deprecated in the API
+  reference; use `DirectDebit.CreateAMandate` instead).
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

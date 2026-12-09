@@ -35,7 +35,7 @@ func TestProveOperations(t *testing.T) {
 		{
 			name: "BlacklistCustomer",
 			call: func(c *Client) error {
-				_, err := c.Prove.BlacklistCustomer(context.Background(), BlacklistCustomerRequest{CustomerReference: "ref"})
+				_, err := c.Prove.BlacklistCustomer(context.Background(), BlacklistCustomerRequest{Reference: "ref", Reason: "fraud", Code: "104"})
 				return err
 			},
 			method: http.MethodPost,
@@ -62,7 +62,12 @@ func TestProveOperations(t *testing.T) {
 		{
 			name: "InitiateProve",
 			call: func(c *Client) error {
-				_, err := c.Prove.InitiateProve(context.Background(), InitiateProveRequest{CustomerReference: "ref"})
+				_, err := c.Prove.InitiateProve(context.Background(), InitiateProveRequest{
+					Customer:    ProveCustomer{Name: "Jane Doe", Phone: "08012345678"},
+					Reference:   "ref",
+					RedirectURL: "https://example.com/cb",
+					KycLevel:    "tier_1",
+				})
 				return err
 			},
 			method: http.MethodPost,
@@ -80,7 +85,7 @@ func TestProveOperations(t *testing.T) {
 		{
 			name: "WhitelistCustomer",
 			call: func(c *Client) error {
-				_, err := c.Prove.WhitelistCustomer(context.Background(), WhitelistCustomerRequest{CustomerReference: "ref"})
+				_, err := c.Prove.WhitelistCustomer(context.Background(), WhitelistCustomerRequest{Reference: "ref"})
 				return err
 			},
 			method: http.MethodPost,
@@ -115,9 +120,16 @@ func TestInitiateProveRequestJSON(t *testing.T) {
 	})
 
 	_, err := c.Prove.InitiateProve(context.Background(), InitiateProveRequest{
-		CustomerReference: "ref",
-		Email:             "user@example.com",
-		PhoneNumber:       "+2348030000000",
+		Customer: ProveCustomer{
+			Name:     "Jane Doe",
+			Phone:    "08012345678",
+			Email:    "user@example.com",
+			Identity: &ProveIdentity{Type: "bvn", Number: "12345678901"},
+		},
+		Reference:    "ref",
+		RedirectURL:  "https://example.com/cb",
+		KycLevel:     "tier_1",
+		BankAccounts: true,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -127,14 +139,22 @@ func TestInitiateProveRequestJSON(t *testing.T) {
 	if err := json.Unmarshal(gotBody, &body); err != nil {
 		t.Fatalf("request body is not valid JSON: %v", err)
 	}
-	if body["customer_reference"] != "ref" {
-		t.Errorf("customer_reference = %v, want %q", body["customer_reference"], "ref")
+	if body["reference"] != "ref" {
+		t.Errorf("reference = %v, want %q", body["reference"], "ref")
 	}
-	if body["email"] != "user@example.com" {
-		t.Errorf("email = %v, want %q", body["email"], "user@example.com")
+	if body["kyc_level"] != "tier_1" {
+		t.Errorf("kyc_level = %v, want tier_1", body["kyc_level"])
 	}
-	if body["phone_number"] != "+2348030000000" {
-		t.Errorf("phone_number = %v, want %q", body["phone_number"], "+2348030000000")
+	if body["bank_accounts"] != true {
+		t.Errorf("bank_accounts = %v, want true", body["bank_accounts"])
+	}
+	customer, _ := body["customer"].(map[string]any)
+	if customer["email"] != "user@example.com" || customer["phone"] != "08012345678" {
+		t.Errorf("customer = %v", customer)
+	}
+	identity, _ := customer["identity"].(map[string]any)
+	if identity["type"] != "bvn" || identity["number"] != "12345678901" {
+		t.Errorf("customer.identity = %v", identity)
 	}
 }
 
@@ -144,7 +164,11 @@ func TestInitiateProveRequestOmitsEmptyOptionals(t *testing.T) {
 		gotBody, _ = io.ReadAll(r.Body)
 	})
 
-	_, err := c.Prove.InitiateProve(context.Background(), InitiateProveRequest{CustomerReference: "ref"})
+	_, err := c.Prove.InitiateProve(context.Background(), InitiateProveRequest{
+		Reference:   "ref",
+		RedirectURL: "https://example.com/cb",
+		KycLevel:    "tier_1",
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -153,7 +177,16 @@ func TestInitiateProveRequestOmitsEmptyOptionals(t *testing.T) {
 	if err := json.Unmarshal(gotBody, &body); err != nil {
 		t.Fatalf("request body is not valid JSON: %v", err)
 	}
-	if len(body) != 1 {
-		t.Errorf("expected only customer_reference to be sent, got %d fields: %v", len(body), body)
+	for _, key := range []string{"reference", "redirect_url", "kyc_level", "bank_accounts", "customer"} {
+		if _, ok := body[key]; !ok {
+			t.Errorf("expected %q in body: %v", key, body)
+		}
+	}
+	if _, ok := body["identities"]; ok {
+		t.Errorf("identities should be omitted when empty: %v", body)
+	}
+	customer, _ := body["customer"].(map[string]any)
+	if len(customer) != 0 {
+		t.Errorf("empty optional customer fields should be omitted, got %v", customer)
 	}
 }

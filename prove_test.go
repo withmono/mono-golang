@@ -190,3 +190,51 @@ func TestInitiateProveRequestOmitsEmptyOptionals(t *testing.T) {
 		t.Errorf("empty optional customer fields should be omitted, got %v", customer)
 	}
 }
+
+func TestProveOutputQuery(t *testing.T) {
+	var gotPath, gotQuery, rawBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotQuery = r.URL.RawQuery
+		b, _ := io.ReadAll(r.Body)
+		rawBody = string(b)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"successful","message":"ok","data":{}}`))
+	}))
+	defer srv.Close()
+
+	c := New("test-key", WithBaseURL(srv.URL))
+	if _, err := c.Prove.WhitelistCustomer(context.Background(), WhitelistCustomerRequest{
+		Reference: "ref",
+		Output:    "pdf",
+	}); err != nil {
+		t.Fatalf("WhitelistCustomer: %v", err)
+	}
+	if gotPath != "/v1/prove/customers/whitelist" {
+		t.Errorf("path = %q", gotPath)
+	}
+	if gotQuery != "output=pdf" {
+		t.Errorf("query = %q, want output=pdf", gotQuery)
+	}
+	if rawBody != `{"reference":"ref"}` {
+		t.Errorf("body = %q, want output not in body", rawBody)
+	}
+
+	if _, err := c.Prove.BlacklistCustomer(context.Background(), BlacklistCustomerRequest{
+		Reference: "ref",
+		Reason:    "fraud",
+		Code:      "104",
+		Output:    "pdf",
+	}); err != nil {
+		t.Fatalf("BlacklistCustomer: %v", err)
+	}
+	if gotPath != "/v1/prove/customers/blacklist" {
+		t.Errorf("path = %q", gotPath)
+	}
+	if gotQuery != "output=pdf" {
+		t.Errorf("query = %q, want output=pdf", gotQuery)
+	}
+	if rawBody != `{"reference":"ref","reason":"fraud","code":"104"}` {
+		t.Errorf("body = %q", rawBody)
+	}
+}

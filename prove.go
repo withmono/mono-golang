@@ -13,16 +13,22 @@ type Prove struct {
 
 // BlacklistCustomerRequest is the request body for blacklisting a Prove
 // customer. Code is one of 101-105 (see the Mono Prove blacklist reasons).
+// If Output is set (e.g. "pdf"), it is sent as the `output` query parameter.
 type BlacklistCustomerRequest struct {
 	Reference string `json:"reference"`
 	Reason    string `json:"reason"`
 	Code      string `json:"code"`
+	Output    string `json:"-"`
 }
 
 // BlacklistCustomer blacklists a customer from data sharing.
 func (r *Prove) BlacklistCustomer(ctx context.Context, req BlacklistCustomerRequest) (*Response[json.RawMessage], error) {
 	var data json.RawMessage
-	return do(r.client, ctx, http.MethodPost, "/v1/prove/customers/blacklist", nil, &req, &data)
+	var query QueryParams
+	if req.Output != "" {
+		query = QueryParams{"output": req.Output}
+	}
+	return do(r.client, ctx, http.MethodPost, "/v1/prove/customers/blacklist", query, &req, &data)
 }
 
 // FetchAllSharedCustomersDetails fetches the details of all shared customers.
@@ -81,13 +87,19 @@ func (r *Prove) RevokeDataAccess(ctx context.Context, reference string) (*Respon
 }
 
 // WhitelistCustomerRequest is the request body for whitelisting a Prove
-// customer that was previously blacklisted.
+// customer that was previously blacklisted. If Output is set (e.g. "pdf"),
+// it is sent as the `output` query parameter.
 type WhitelistCustomerRequest struct {
 	Reference string `json:"reference"`
+	Output    string `json:"-"`
 }
 
 // WhitelistCustomer whitelists a customer for data sharing.
 func (r *Prove) WhitelistCustomer(ctx context.Context, req WhitelistCustomerRequest) (*Response[json.RawMessage], error) {
 	var data json.RawMessage
-	return do(r.client, ctx, http.MethodPost, "/v1/prove/customers/whitelist", nil, &req, &data)
+	var query QueryParams
+	if req.Output != "" {
+		query = QueryParams{"output": req.Output}
+	}
+	return do(r.client, ctx, http.MethodPost, "/v1/prove/customers/whitelist", query, &req, &data)
 }

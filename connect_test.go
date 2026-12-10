@@ -31,7 +31,7 @@ func newConnectTestServer(t *testing.T, respBody string) (*httptest.Server, *con
 		rec.path = req.URL.Path
 		rec.body, _ = io.ReadAll(req.Body)
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, respBody)
+		_, _ = fmt.Fprint(w, respBody)
 	})}}
 	// Bind IPv4 loopback explicitly: some sandboxes block IPv6 loopback.
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")

@@ -31,7 +31,7 @@ func TestLoggingInfoAndRedaction(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -70,7 +70,7 @@ func TestLoggingPathIncludesQuery(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -93,7 +93,7 @@ func TestLoggingDebugBodies(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -167,7 +167,7 @@ func TestNoLoggingWithoutLogger(t *testing.T) {
 	var buf bytes.Buffer
 	_ = slog.New(slog.NewJSONHandler(&buf, nil))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 

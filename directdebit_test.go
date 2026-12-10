@@ -178,7 +178,7 @@ func TestDirectDebitRoutes(t *testing.T) {
 				gotPath = r.URL.Path
 				gotQuery = r.URL.Query()
 				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+				_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 			}))
 			defer server.Close()
 
@@ -208,7 +208,7 @@ func TestCreateAMandateRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{"id":"mandate_123"}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{"id":"mandate_123"}}`)
 	}))
 	defer server.Close()
 
@@ -247,7 +247,7 @@ func TestDebitAccountRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 	}))
 	defer server.Close()
 

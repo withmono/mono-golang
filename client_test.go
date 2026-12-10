@@ -36,7 +36,7 @@ func TestAuthHeaders(t *testing.T) {
 		gotSecKey = r.Header.Get("mono-sec-key")
 		gotContentType = r.Header.Get("Content-Type")
 		gotAccept = r.Header.Get("Accept")
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -59,7 +59,7 @@ func TestBaseURLOverride(t *testing.T) {
 	var gotPath string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -77,7 +77,7 @@ func TestBaseURLOverride(t *testing.T) {
 // numeric-status envelope used by the tests and documentation.
 func TestStringStatusEnvelope(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, `{"status":"successful","message":"Request completed successfully","timestamp":"2026-12-09T14:10:34.461Z","data":{"id":"cust-1","name":"Ada"},"meta":{"total":1}}`)
+		_, _ = io.WriteString(w, `{"status":"successful","message":"Request completed successfully","timestamp":"2026-12-09T14:10:34.461Z","data":{"id":"cust-1","name":"Ada"},"meta":{"total":1}}`)
 	}))
 	defer srv.Close()
 
@@ -106,7 +106,7 @@ func TestStringStatusEnvelope(t *testing.T) {
 func TestStringStatusErrorEnvelope(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
-		io.WriteString(w, `{"status":"failed","message":"Invalid payload","timestamp":"2026-12-09T14:10:35.063Z","data":null}`)
+		_, _ = io.WriteString(w, `{"status":"failed","message":"Invalid payload","timestamp":"2026-12-09T14:10:35.063Z","data":null}`)
 	}))
 	defer srv.Close()
 
@@ -132,7 +132,7 @@ func TestStringStatusErrorEnvelope(t *testing.T) {
 
 func TestBareArrayResponse(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, `[{"id":"bank-1","name":"Mono Bank"}]`)
+		_, _ = io.WriteString(w, `[{"id":"bank-1","name":"Mono Bank"}]`)
 	}))
 	defer srv.Close()
 
@@ -157,7 +157,7 @@ func TestRealtimeHeader(t *testing.T) {
 		} else {
 			withoutRealtime = r.URL.Path
 		}
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -197,7 +197,7 @@ func TestTimeoutOption(t *testing.T) {
 func TestAPIKeyNeverInError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
-		io.WriteString(w, `{"status":500,"success":false,"message":"internal failure"}`)
+		_, _ = io.WriteString(w, `{"status":500,"success":false,"message":"internal failure"}`)
 	}))
 	defer srv.Close()
 

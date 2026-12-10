@@ -24,10 +24,11 @@ func TestDisburseRoutes(t *testing.T) {
 			name: "AddDistributionsToBatch",
 			call: func(d *Disburse) error {
 				_, err := d.AddDistributionsToBatch(ctx, "batch_123", AddDistributionsToBatchRequest{
-					BankCode:      "023",
-					AccountNumber: "0123456789",
-					Name:          "John Doe",
-					Amount:        100000,
+					Distribution: []BatchDistribution{{
+						BankCode:      "023",
+						AccountNumber: "0123456789",
+						Amount:        100000,
+					}},
 				})
 				return err
 			},
@@ -38,11 +39,16 @@ func TestDisburseRoutes(t *testing.T) {
 			name: "CreateInstantDisbursement",
 			call: func(d *Disburse) error {
 				_, err := d.CreateInstantDisbursement(ctx, CreateDisbursementRequest{
-					BankCode:            "023",
-					AccountNumber:       "0123456789",
-					Name:                "John Doe",
-					Amount:              100000,
-					InstantDisbursement: true,
+					Reference:   "disburse_ref_1",
+					Source:      "mandate",
+					Account:     "src_123",
+					Type:        "instant",
+					TotalAmount: 100000,
+					Distribution: []DisbursementDistribution{{
+						Reference: "dist_ref_1",
+						Account:   DisbursementAccount{AccountNumber: "0123456789", BankCode: "023"},
+						Amount:    100000,
+					}},
 				})
 				return err
 			},
@@ -53,11 +59,11 @@ func TestDisburseRoutes(t *testing.T) {
 			name: "CreateScheduledDisbursement",
 			call: func(d *Disburse) error {
 				_, err := d.CreateScheduledDisbursement(ctx, CreateDisbursementRequest{
-					BankCode:            "023",
-					AccountNumber:       "0123456789",
-					Name:                "John Doe",
-					Amount:              100000,
-					ExpectedArrivalDate: "2026-01-31",
+					Reference:   "disburse_ref_2",
+					Source:      "mandate",
+					Account:     "src_123",
+					Type:        "scheduled",
+					TotalAmount: 100000,
 				})
 				return err
 			},
@@ -68,9 +74,10 @@ func TestDisburseRoutes(t *testing.T) {
 			name: "CreateSourceAccount",
 			call: func(d *Disburse) error {
 				_, err := d.CreateSourceAccount(ctx, CreateSourceAccountRequest{
+					App:           "app_123",
 					BankCode:      "023",
 					AccountNumber: "0123456789",
-					Name:          "payouts",
+					Email:         "user@example.com",
 				})
 				return err
 			},
@@ -152,8 +159,10 @@ func TestDisburseRoutes(t *testing.T) {
 		{
 			name: "UpdateDistributionInBatch",
 			call: func(d *Disburse) error {
-				name := "John Doe"
-				_, err := d.UpdateDistributionInBatch(ctx, "batch_123", "dist_456", UpdateDistributionRequest{Name: &name})
+				bankCode := "023"
+				_, err := d.UpdateDistributionInBatch(ctx, "batch_123", "dist_456", UpdateDistributionRequest{
+					Distribution: []UpdateDistribution{{BankCode: &bankCode}},
+				})
 				return err
 			},
 			wantMethod: http.MethodPatch,
@@ -162,7 +171,7 @@ func TestDisburseRoutes(t *testing.T) {
 		{
 			name: "UpdateSourceAccount",
 			call: func(d *Disburse) error {
-				_, err := d.UpdateSourceAccount(ctx, "account_123", UpdateSourceAccountRequest{Active: true})
+				_, err := d.UpdateSourceAccount(ctx, "account_123", UpdateSourceAccountRequest{Action: "disable"})
 				return err
 			},
 			wantMethod: http.MethodPut,
@@ -179,7 +188,7 @@ func TestDisburseRoutes(t *testing.T) {
 				gotPath = r.URL.Path
 				gotQuery = r.URL.Query()
 				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+				_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 			}))
 			defer server.Close()
 
@@ -209,34 +218,52 @@ func TestCreateInstantDisbursementRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 	}))
 	defer server.Close()
 
 	client := New("test-key", WithBaseURL(server.URL))
 	_, err := client.Disburse.CreateInstantDisbursement(context.Background(), CreateDisbursementRequest{
-		BankCode:            "023",
-		AccountNumber:       "0123456789",
-		Name:                "John Doe",
-		Amount:              100000,
-		Narration:           "payout",
-		InstantDisbursement: true,
+		Reference:   "disburse_ref_1",
+		Source:      "mandate",
+		Account:     "src_123",
+		Type:        "instant",
+		TotalAmount: 100000,
+		Description: "payout",
+		Distribution: []DisbursementDistribution{{
+			Reference: "dist_ref_1",
+			Account:   DisbursementAccount{AccountNumber: "0123456789", BankCode: "023"},
+			Amount:    100000,
+			Narration: "payout",
+		}},
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
 	want := map[string]any{
-		"bank_code":            "023",
-		"account_number":       "0123456789",
-		"name":                 "John Doe",
-		"amount":               float64(100000),
-		"narration":            "payout",
-		"instant_disbursement": true,
+		"reference":    "disburse_ref_1",
+		"source":       "mandate",
+		"account":      "src_123",
+		"type":         "instant",
+		"total_amount": float64(100000),
+		"description":  "payout",
 	}
 	for key, value := range want {
 		if got := gotBody[key]; got != value {
 			t.Errorf("body[%q] = %v, want %v", key, got, value)
 		}
+	}
+	distributions, ok := gotBody["distribution"].([]any)
+	if !ok || len(distributions) != 1 {
+		t.Fatalf("distribution = %v, want one entry", gotBody["distribution"])
+	}
+	distribution, _ := distributions[0].(map[string]any)
+	if distribution["reference"] != "dist_ref_1" || distribution["amount"] != float64(100000) {
+		t.Errorf("distribution = %v", distribution)
+	}
+	account, _ := distribution["account"].(map[string]any)
+	if account["account_number"] != "0123456789" || account["bank_code"] != "023" {
+		t.Errorf("distribution.account = %v", account)
 	}
 }

@@ -4,7 +4,7 @@ Official Go SDK for the [Mono](https://www.withmono.com) payments API.
 
 The SDK covers the full documented API surface: Customers, Connect, Payments,
 Direct Debit (mandates), Disburse, Money Operations, Lookup, Prove, Telco,
-WhatsApp Payments and Misc — 140 operations.
+WhatsApp Payments and Misc — 139 operations.
 
 ## Requirements
 
@@ -246,8 +246,7 @@ credentials.
 ## Versioning
 
 This SDK follows [Semantic Versioning](https://semver.org). Breaking changes
-to the public API only land in major versions; the changelog is maintained in
-[CHANGELOG.md](CHANGELOG.md).
+to the public API only land in major versions.
 
 ## License
 

@@ -37,9 +37,14 @@ func (r *LookupWatchlist) GetScreeningResult(ctx context.Context, id string) (*R
 }
 
 // StartMonitoringRequest is the request body for starting watchlist
-// monitoring.
+// monitoring. It carries the same subject fields as a screening request.
 type StartMonitoringRequest struct {
-	Reference string `json:"reference"`
+	Reference   string `json:"reference,omitempty"`
+	Type        string `json:"type"`
+	Name        string `json:"name"`
+	Country     string `json:"country"`
+	Gender      string `json:"gender,omitempty"`
+	DateOfBirth string `json:"date_of_birth,omitempty"`
 }
 
 // StartMonitoring starts watchlist monitoring for a screening.
@@ -55,18 +60,15 @@ func (r *LookupWatchlist) StopMonitoring(ctx context.Context, id string) (*Respo
 	return do(r.client, ctx, http.MethodDelete, "/v3/lookup/watchlist/monitor/"+id, nil, nil, &data)
 }
 
-// WatchlistEntity is the entity to screen against the watchlist.
-type WatchlistEntity struct {
-	FirstName   string `json:"first_name,omitempty"`
-	LastName    string `json:"last_name,omitempty"`
-	DateOfBirth string `json:"date_of_birth,omitempty"`
-	Nationality string `json:"nationality,omitempty"`
-}
-
 // SubmitScreeningRequest is the request body for a watchlist screening.
+// The screened subject's details are top-level fields, not nested.
 type SubmitScreeningRequest struct {
-	Reference string          `json:"reference"`
-	Entity    WatchlistEntity `json:"entity"`
+	Reference   string `json:"reference,omitempty"`
+	Type        string `json:"type"` // "individual" or "entity"
+	Name        string `json:"name"`
+	Country     string `json:"country"`
+	Gender      string `json:"gender,omitempty"` // "male" or "female"
+	DateOfBirth string `json:"date_of_birth,omitempty"`
 }
 
 // SubmitScreening submits a watchlist screening.

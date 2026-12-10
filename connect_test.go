@@ -31,7 +31,7 @@ func newConnectTestServer(t *testing.T, respBody string) (*httptest.Server, *con
 		rec.path = req.URL.Path
 		rec.body, _ = io.ReadAll(req.Body)
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, respBody)
+		_, _ = fmt.Fprint(w, respBody)
 	})}}
 	// Bind IPv4 loopback explicitly: some sandboxes block IPv6 loopback.
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -77,7 +77,11 @@ func TestConnectOperations(t *testing.T) {
 		{
 			name: "Auth/InitiateAccountLinking",
 			call: func(t *testing.T, c *Connect) {
-				_, err := c.Auth.InitiateAccountLinking(context.Background(), InitiateAccountLinkingRequest{CustomerID: "cus_1"})
+				_, err := c.Auth.InitiateAccountLinking(context.Background(), InitiateAccountLinkingRequest{
+					Customer:    ConnectCustomer{ID: "cus_1"},
+					Scope:       "auth",
+					RedirectURL: "https://example.com/cb",
+				})
 				requireNoError(t, err)
 			},
 			method: http.MethodPost,
@@ -86,7 +90,11 @@ func TestConnectOperations(t *testing.T) {
 		{
 			name: "Auth/AccountReauthorisation",
 			call: func(t *testing.T, c *Connect) {
-				_, err := c.Auth.AccountReauthorisation(context.Background(), AccountReauthorisationRequest{CustomerID: "cus_1", AccountID: accountID})
+				_, err := c.Auth.AccountReauthorisation(context.Background(), AccountReauthorisationRequest{
+					Account:     accountID,
+					Scope:       "reauth",
+					RedirectURL: "https://example.com/cb",
+				})
 				requireNoError(t, err)
 			},
 			method: http.MethodPost,
@@ -338,7 +346,12 @@ func TestConnectOperations(t *testing.T) {
 		{
 			name: "Partners/CreateAccountLinkingSession",
 			call: func(t *testing.T, c *Connect) {
-				_, err := c.Partners.CreateAccountLinkingSession(context.Background(), CreateAccountLinkingSessionRequest{RedirectURL: "https://example.com/cb"})
+				_, err := c.Partners.CreateAccountLinkingSession(context.Background(), CreateAccountLinkingSessionRequest{
+					Institution: "inst_1",
+					AuthMethod:  "internet_banking",
+					Scope:       "financial_data",
+					Customer:    ConnectCustomer{Name: "Jane Doe", Email: "jane@example.com"},
+				})
 				requireNoError(t, err)
 			},
 			method: http.MethodPost,
@@ -418,11 +431,21 @@ func TestConnectCreditWorthinessRequestBody(t *testing.T) {
 	srv, rec := newConnectTestServer(t, connectOKEnvelope)
 	client := New("test-key", WithBaseURL(srv.URL))
 
-	_, err := client.Connect.Accounts.CreditWorthiness(context.Background(), "acc_1", CreditWorthinessRequest{})
+	_, err := client.Connect.Accounts.CreditWorthiness(context.Background(), "acc_1", CreditWorthinessRequest{
+		BVN:            "12345678901",
+		Principal:      30000000,
+		InterestRate:   5,
+		Term:           12,
+		RunCreditCheck: true,
+	})
 	requireNoError(t, err)
 
-	if got, want := string(rec.body), `{}`; got != want {
-		t.Errorf("request body = %s, want %s", got, want)
+	var body map[string]any
+	if err := json.Unmarshal(rec.body, &body); err != nil {
+		t.Fatalf("request body is not valid JSON: %v", err)
+	}
+	if body["bvn"] != "12345678901" || body["principal"] != float64(30000000) || body["run_credit_check"] != true {
+		t.Errorf("body = %v", body)
 	}
 }
 

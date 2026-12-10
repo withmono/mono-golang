@@ -20,9 +20,15 @@ func (r *ConnectPartners) CommitSession(ctx context.Context, req CommitSessionRe
 }
 
 // CreateAccountLinkingSessionRequest is the request body for creating a
-// Connect account linking session.
+// Connect account linking session. Scope is "financial_data" or "payments";
+// AuthMethod is one of "mobile_banking", "internet_banking",
+// "equity_online", "account_number", "providus_ibs" or "pwa".
 type CreateAccountLinkingSessionRequest struct {
-	RedirectURL string `json:"redirect_url"`
+	Institution string          `json:"institution"`
+	AuthMethod  string          `json:"auth_method"`
+	Scope       string          `json:"scope"`
+	Customer    ConnectCustomer `json:"customer"`
+	RedirectURL string          `json:"redirect_url,omitempty"`
 }
 
 // CreateAccountLinkingSession creates a Connect account linking session.

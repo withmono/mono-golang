@@ -84,7 +84,7 @@ func TestLookupOperations(t *testing.T) {
 			method: http.MethodPost,
 			path:   "/v3/lookup/driver_license",
 			call: func(c *Client) error {
-				_, err := c.Lookup.DriversLicenseLookup(context.Background(), DriversLicenseLookupRequest{DriverLicenseNumber: "DL123"})
+				_, err := c.Lookup.DriversLicenseLookup(context.Background(), DriversLicenseLookupRequest{LicenseNumber: "DL123"})
 				return err
 			},
 		},
@@ -129,7 +129,7 @@ func TestLookupOperations(t *testing.T) {
 			method: http.MethodPost,
 			path:   "/v3/lookup/tin",
 			call: func(c *Client) error {
-				_, err := c.Lookup.TinLookup(context.Background(), TinLookupRequest{Tin: "TIN123"})
+				_, err := c.Lookup.TinLookup(context.Background(), TinLookupRequest{Number: "TIN123"})
 				return err
 			},
 		},
@@ -138,7 +138,7 @@ func TestLookupOperations(t *testing.T) {
 			method: http.MethodPost,
 			path:   "/v3/lookup/bvn/details",
 			call: func(c *Client) error {
-				_, err := c.Lookup.Bvn.FetchBvnDetails(context.Background(), FetchBvnDetailsRequest{Bvn: "22212345678"})
+				_, err := c.Lookup.Bvn.FetchBvnDetails(context.Background(), FetchBvnDetailsRequest{})
 				return err
 			},
 		},
@@ -147,7 +147,7 @@ func TestLookupOperations(t *testing.T) {
 			method: http.MethodPost,
 			path:   "/v3/lookup/bvn",
 			call: func(c *Client) error {
-				_, err := c.Lookup.Bvn.FetchBvnDetailsLegacy(context.Background(), FetchBvnDetailsRequest{Bvn: "22212345678"})
+				_, err := c.Lookup.Bvn.FetchBvnDetailsLegacy(context.Background(), FetchBvnDetailsLegacyRequest{Bvn: "22212345678"})
 				return err
 			},
 		},
@@ -165,7 +165,7 @@ func TestLookupOperations(t *testing.T) {
 			method: http.MethodPost,
 			path:   "/v3/lookup/bvn/verify",
 			call: func(c *Client) error {
-				_, err := c.Lookup.Bvn.VerifyBvnOtp(context.Background(), VerifyBvnOtpRequest{Otp: "123456"})
+				_, err := c.Lookup.Bvn.VerifyBvnOtp(context.Background(), VerifyBvnOtpRequest{Method: "email"})
 				return err
 			},
 		},
@@ -412,9 +412,7 @@ func TestFetchBvnDetailsRequestBody(t *testing.T) {
 
 	client := newLookupTestClient(server.URL)
 	_, err := client.Lookup.Bvn.FetchBvnDetails(context.Background(), FetchBvnDetailsRequest{
-		Bvn:         "22212345678",
-		PhoneNumber: "08012345678",
-		Email:       "user@example.com",
+		Otp: "123456",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -424,14 +422,8 @@ func TestFetchBvnDetailsRequestBody(t *testing.T) {
 	if err := json.Unmarshal(gotBody, &decoded); err != nil {
 		t.Fatalf("request body is not valid JSON: %v", err)
 	}
-	if decoded["bvn"] != "22212345678" {
-		t.Errorf("bvn = %v, want %q", decoded["bvn"], "22212345678")
-	}
-	if decoded["phone_number"] != "08012345678" {
-		t.Errorf("phone_number = %v, want %q", decoded["phone_number"], "08012345678")
-	}
-	if decoded["email"] != "user@example.com" {
-		t.Errorf("email = %v, want %q", decoded["email"], "user@example.com")
+	if decoded["otp"] != "123456" {
+		t.Errorf("otp = %v, want 123456", decoded["otp"])
 	}
 }
 
@@ -443,26 +435,22 @@ func TestSubmitScreeningRequestBody(t *testing.T) {
 
 	client := newLookupTestClient(server.URL)
 	_, err := client.Lookup.Watchlist.SubmitScreening(context.Background(), SubmitScreeningRequest{
-		Reference: "screen-ref",
-		Entity: WatchlistEntity{
-			FirstName:   "Jane",
-			LastName:    "Doe",
-			DateOfBirth: "1990-01-01",
-			Nationality: "NG",
-		},
+		Reference:   "screen-ref",
+		Type:        "individual",
+		Name:        "Jane Doe",
+		Country:     "NG",
+		DateOfBirth: "1990-01-01",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
 	var decoded struct {
-		Reference string `json:"reference"`
-		Entity    struct {
-			FirstName   string `json:"first_name"`
-			LastName    string `json:"last_name"`
-			DateOfBirth string `json:"date_of_birth"`
-			Nationality string `json:"nationality"`
-		} `json:"entity"`
+		Reference   string `json:"reference"`
+		Type        string `json:"type"`
+		Name        string `json:"name"`
+		Country     string `json:"country"`
+		DateOfBirth string `json:"date_of_birth"`
 	}
 	if err := json.Unmarshal(gotBody, &decoded); err != nil {
 		t.Fatalf("request body is not valid JSON: %v", err)
@@ -470,16 +458,16 @@ func TestSubmitScreeningRequestBody(t *testing.T) {
 	if decoded.Reference != "screen-ref" {
 		t.Errorf("reference = %q, want %q", decoded.Reference, "screen-ref")
 	}
-	if decoded.Entity.FirstName != "Jane" {
-		t.Errorf("entity.first_name = %q, want %q", decoded.Entity.FirstName, "Jane")
+	if decoded.Type != "individual" {
+		t.Errorf("type = %q, want individual", decoded.Type)
 	}
-	if decoded.Entity.LastName != "Doe" {
-		t.Errorf("entity.last_name = %q, want %q", decoded.Entity.LastName, "Doe")
+	if decoded.Name != "Jane Doe" {
+		t.Errorf("name = %q, want Jane Doe", decoded.Name)
 	}
-	if decoded.Entity.DateOfBirth != "1990-01-01" {
-		t.Errorf("entity.date_of_birth = %q, want %q", decoded.Entity.DateOfBirth, "1990-01-01")
+	if decoded.Country != "NG" {
+		t.Errorf("country = %q, want NG", decoded.Country)
 	}
-	if decoded.Entity.Nationality != "NG" {
-		t.Errorf("entity.nationality = %q, want %q", decoded.Entity.Nationality, "NG")
+	if decoded.DateOfBirth != "1990-01-01" {
+		t.Errorf("date_of_birth = %q, want %q", decoded.DateOfBirth, "1990-01-01")
 	}
 }

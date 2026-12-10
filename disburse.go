@@ -11,55 +11,81 @@ type Disburse struct {
 	client *Client
 }
 
-// CreateDisbursementRequest is the request body for creating a
-// disbursement, instant or scheduled. Amount is in minor currency units.
-type CreateDisbursementRequest struct {
-	BankCode      string `json:"bank_code"`
+// DisbursementAccount identifies a recipient bank account.
+type DisbursementAccount struct {
 	AccountNumber string `json:"account_number"`
-	Name          string `json:"name"`
-	Amount        int    `json:"amount"`
+	BankCode      string `json:"bank_code"`
+}
 
-	// InstantDisbursement credits the recipient immediately. When false,
-	// the disbursement is scheduled for ExpectedArrivalDate.
-	InstantDisbursement bool   `json:"instant_disbursement,omitempty"`
-	ExpectedArrivalDate string `json:"expected_arrival_date,omitempty"`
+// DisbursementDistribution is a single recipient payout in a disbursement
+// batch. Amount is in minor currency units.
+type DisbursementDistribution struct {
+	Reference      string              `json:"reference"`
+	RecipientEmail string              `json:"recipient_email,omitempty"`
+	Account        DisbursementAccount `json:"account"`
+	Amount         int                 `json:"amount"`
+	Narration      string              `json:"narration,omitempty"`
+}
 
-	Narration string `json:"narration,omitempty"`
-	Reference string `json:"reference,omitempty"`
+// CreateDisbursementRequest is the request body for creating a
+// disbursement, instant or scheduled.
+//
+// Source is "mandate" (wallet is not supported). Account is the ID of an
+// authorised source account. Type is "instant" or "scheduled". For an
+// instant disbursement Distribution is required; for a scheduled
+// disbursement recipients can be added later. TotalAmount and each
+// distribution amount are in minor currency units.
+type CreateDisbursementRequest struct {
+	Reference    string                     `json:"reference"`
+	Source       string                     `json:"source"`
+	Account      string                     `json:"account"`
+	Type         string                     `json:"type"`
+	TotalAmount  int                        `json:"total_amount"`
+	Description  string                     `json:"description,omitempty"`
+	Distribution []DisbursementDistribution `json:"distribution,omitempty"`
 }
 
 // CreateSourceAccountRequest is the request body for creating a
 // disbursement source account.
 type CreateSourceAccountRequest struct {
-	BankCode      string `json:"bank_code"`
+	App           string `json:"app"`
 	AccountNumber string `json:"account_number"`
-	Name          string `json:"name"`
-
-	Description string `json:"description,omitempty"`
-	Active      bool   `json:"active,omitempty"`
+	BankCode      string `json:"bank_code"`
+	Email         string `json:"email"`
 }
 
-// AddDistributionsToBatchRequest is the request body for adding a
-// distribution to a disbursement batch. Amount is in minor currency units.
-type AddDistributionsToBatchRequest struct {
-	BankCode      string `json:"bank_code"`
-	AccountNumber string `json:"account_number"`
-	Name          string `json:"name"`
-	Amount        int    `json:"amount"`
+// BatchDistribution is a recipient added to an existing disbursement
+// batch. Amount is in minor currency units.
+type BatchDistribution struct {
+	BankCode       string `json:"bank_code"`
+	AccountNumber  string `json:"account_number"`
+	Amount         int    `json:"amount"`
+	RecipientEmail string `json:"recipient_email,omitempty"`
+	Narration      string `json:"narration,omitempty"`
+	Reference      string `json:"reference,omitempty"`
+}
 
-	Narration string `json:"narration,omitempty"`
-	Reference string `json:"reference,omitempty"`
+// AddDistributionsToBatchRequest is the request body for adding
+// distributions to a disbursement batch.
+type AddDistributionsToBatchRequest struct {
+	Distribution []BatchDistribution `json:"distribution"`
+}
+
+// UpdateDistribution is a partial update of a distribution in a batch.
+// Only the fields that are set are sent. Amount is in minor currency units.
+type UpdateDistribution struct {
+	BankCode       *string `json:"bank_code,omitempty"`
+	AccountNumber  *string `json:"account_number,omitempty"`
+	RecipientEmail *string `json:"recipient_email,omitempty"`
+	Amount         *int    `json:"amount,omitempty"`
+	Narration      *string `json:"narration,omitempty"`
+	Reference      *string `json:"reference,omitempty"`
 }
 
 // UpdateDistributionRequest is the request body for updating a
-// distribution in a disbursement batch. Only the fields that are set are
-// sent. Amount is in minor currency units.
+// distribution in a disbursement batch.
 type UpdateDistributionRequest struct {
-	BankCode      *string `json:"bank_code,omitempty"`
-	AccountNumber *string `json:"account_number,omitempty"`
-	Name          *string `json:"name,omitempty"`
-	Amount        *int    `json:"amount,omitempty"`
-	Narration     *string `json:"narration,omitempty"`
+	Distribution []UpdateDistribution `json:"distribution"`
 }
 
 // TransitionDisbursementRequest is the request body for transitioning a
@@ -70,9 +96,9 @@ type TransitionDisbursementRequest struct {
 }
 
 // UpdateSourceAccountRequest is the request body for updating a
-// disbursement source account status.
+// disbursement source account status. Action is "enable" or "disable".
 type UpdateSourceAccountRequest struct {
-	Active bool `json:"active"`
+	Action string `json:"action"`
 }
 
 // AddDistributionsToBatch adds a distribution to a disbursement batch.

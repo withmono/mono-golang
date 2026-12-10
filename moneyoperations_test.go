@@ -83,7 +83,7 @@ func TestMoneyOperationsRoutes(t *testing.T) {
 				gotPath = r.URL.Path
 				gotQuery = r.URL.Query()
 				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+				_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 			}))
 			defer server.Close()
 
@@ -113,7 +113,7 @@ func TestRefundRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 	}))
 	defer server.Close()
 

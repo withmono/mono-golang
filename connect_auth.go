@@ -19,11 +19,13 @@ func (r *ConnectAuth) ExchangeToken(ctx context.Context, req ExchangeTokenReques
 }
 
 // InitiateAccountLinkingRequest is the request body for initiating the
-// linking of a new bank account to a customer.
+// linking of a new bank account to a customer. Scope must be "auth".
 type InitiateAccountLinkingRequest struct {
-	CustomerID  string `json:"customer_id"`
-	CallbackURL string `json:"callback_url,omitempty"`
-	Reference   string `json:"reference,omitempty"`
+	Customer    ConnectCustomer     `json:"customer"`
+	Meta        map[string]string   `json:"meta,omitempty"`
+	Scope       string              `json:"scope"`
+	RedirectURL string              `json:"redirect_url"`
+	Institution *ConnectInstitution `json:"institution,omitempty"`
 }
 
 // InitiateAccountLinking initiates the linking of a new bank account to a
@@ -34,12 +36,12 @@ func (r *ConnectAuth) InitiateAccountLinking(ctx context.Context, req InitiateAc
 }
 
 // AccountReauthorisationRequest is the request body for reauthorising an
-// already linked account.
+// already linked account. Scope must be "reauth".
 type AccountReauthorisationRequest struct {
-	CustomerID  string `json:"customer_id"`
-	AccountID   string `json:"account_id"`
-	CallbackURL string `json:"callback_url,omitempty"`
-	Reference   string `json:"reference,omitempty"`
+	Account     string            `json:"account"`
+	Meta        map[string]string `json:"meta,omitempty"`
+	Scope       string            `json:"scope"`
+	RedirectURL string            `json:"redirect_url"`
 }
 
 // AccountReauthorisation reauthorises an existing linked account to refresh

@@ -12,29 +12,27 @@ type Customers struct {
 }
 
 // CreateCustomerBusinessRequest is the request body for creating a
-// business customer.
+// business customer. Type defaults to "business" when omitted by the API,
+// or set it explicitly to "business".
 type CreateCustomerBusinessRequest struct {
-	Name         string `json:"name"`
-	Email        string `json:"email"`
-	PhoneNumber  string `json:"phone_number"`
-	BusinessName string `json:"business_name"`
-	RCNumber     string `json:"rc_number,omitempty"`
-	Address      string `json:"address,omitempty"`
-	State        string `json:"state,omitempty"`
-	City         string `json:"city,omitempty"`
-	LGA          string `json:"lga,omitempty"`
+	Email        string            `json:"email"`
+	Type         string            `json:"type,omitempty"`
+	BusinessName string            `json:"business_name"`
+	Address      string            `json:"address,omitempty"`
+	Phone        string            `json:"phone,omitempty"`
+	Identity     *CustomerIdentity `json:"identity,omitempty"`
 }
 
 // CreateCustomerIndividualRequest is the request body for creating an
 // individual customer.
 type CreateCustomerIndividualRequest struct {
-	Name        string `json:"name"`
-	Email       string `json:"email"`
-	PhoneNumber string `json:"phone_number"`
-	Address     string `json:"address,omitempty"`
-	State       string `json:"state,omitempty"`
-	City        string `json:"city,omitempty"`
-	LGA         string `json:"lga,omitempty"`
+	Email     string            `json:"email"`
+	FirstName string            `json:"first_name"`
+	LastName  string            `json:"last_name"`
+	Address   string            `json:"address,omitempty"`
+	Phone     string            `json:"phone,omitempty"`
+	Type      string            `json:"type,omitempty"`
+	Identity  *CustomerIdentity `json:"identity,omitempty"`
 }
 
 // CreateACustomerBusiness creates a business customer.
@@ -82,14 +80,9 @@ func (r *Customers) RetrieveACustomer(ctx context.Context, id string) (*Response
 // UpdateCustomerRequest is the request body for updating a customer.
 // Only the fields that are set are sent.
 type UpdateCustomerRequest struct {
-	Name        *string `json:"name,omitempty"`
-	Email       *string `json:"email,omitempty"`
-	PhoneNumber *string `json:"phone_number,omitempty"`
-	Address     *string `json:"address,omitempty"`
-	State       *string `json:"state,omitempty"`
-	City        *string `json:"city,omitempty"`
-	LGA         *string `json:"lga,omitempty"`
-	RCNumber    *string `json:"rc_number,omitempty"`
+	Phone    *string           `json:"phone,omitempty"`
+	Address  *string           `json:"address,omitempty"`
+	Identity *CustomerIdentity `json:"identity,omitempty"`
 }
 
 // UpdateACustomer updates a customer by ID.

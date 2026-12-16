@@ -159,20 +159,6 @@ func TestDirectDebitRoutes(t *testing.T) {
 			wantQuery:  QueryParams{"reference": "ref_456"},
 		},
 		{
-			name: "SignedMandateApiReferenceDeprecated",
-			call: func(d *DirectDebit) error {
-				_, err := d.SignedMandateApiReferenceDeprecated(ctx, CreateMandateRequest{
-					Customer:      "customer_123",
-					BankCode:      "023",
-					AccountNumber: "0123456789",
-					Amount:        100000,
-				})
-				return err
-			},
-			wantMethod: http.MethodPost,
-			wantPath:   "/v3/payments/mandates",
-		},
-		{
 			name: "TogglePartialSweep",
 			call: func(d *DirectDebit) error {
 				_, err := d.TogglePartialSweep(ctx, "mandate_123", TogglePartialSweepRequest{PartialSweep: true})
@@ -192,7 +178,7 @@ func TestDirectDebitRoutes(t *testing.T) {
 				gotPath = r.URL.Path
 				gotQuery = r.URL.Query()
 				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+				_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 			}))
 			defer server.Close()
 
@@ -222,7 +208,7 @@ func TestCreateAMandateRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{"id":"mandate_123"}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{"id":"mandate_123"}}`)
 	}))
 	defer server.Close()
 
@@ -261,7 +247,7 @@ func TestDebitAccountRequestBody(t *testing.T) {
 			t.Errorf("decoding request body: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
+		_, _ = fmt.Fprint(w, `{"status":200,"success":true,"message":"ok","data":{}}`)
 	}))
 	defer server.Close()
 

@@ -8,7 +8,29 @@ import (
 
 // CreditWorthinessRequest is the request body for a creditworthiness check.
 // The operation takes no documented body parameters.
-type CreditWorthinessRequest struct{}
+// ExistingLoan is a loan already held by the customer, supplied as part of
+// a creditworthiness assessment. Amounts are in minor currency units.
+type ExistingLoan struct {
+	Tenor             int               `json:"tenor,omitempty"`
+	DateOpened        string            `json:"date_opened,omitempty"`
+	ClosedDate        string            `json:"closed_date,omitempty"`
+	Institution       string            `json:"institution,omitempty"`
+	Currency          string            `json:"currency,omitempty"`
+	RepaymentAmount   int               `json:"repayment_amount,omitempty"`
+	OpeningBalance    int               `json:"opening_balance,omitempty"`
+	RepaymentSchedule map[string]string `json:"repayment_schedule,omitempty"`
+}
+
+// CreditWorthinessRequest is the request body for a creditworthiness
+// assessment.
+type CreditWorthinessRequest struct {
+	BVN            string         `json:"bvn"`
+	Principal      int            `json:"principal"`
+	InterestRate   float64        `json:"interest_rate"`
+	Term           int            `json:"term"`
+	RunCreditCheck bool           `json:"run_credit_check"`
+	ExistingLoans  []ExistingLoan `json:"existing_loans,omitempty"`
+}
 
 // AccountBalance fetches the balance of a linked account.
 func (r *ConnectAccounts) AccountBalance(ctx context.Context, id string, query QueryParams) (*Response[json.RawMessage], error) {

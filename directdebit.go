@@ -164,15 +164,6 @@ func (r *DirectDebit) RetrieveAMandateViaReference(ctx context.Context, id, refe
 	return do(r.client, ctx, http.MethodGet, "/v3/payments/mandates/"+id, query, nil, &data)
 }
 
-// SignedMandateApiReferenceDeprecated creates a mandate via the signed
-// mandate API.
-//
-// Deprecated: use CreateAMandate instead.
-func (r *DirectDebit) SignedMandateApiReferenceDeprecated(ctx context.Context, req CreateMandateRequest) (*Response[Mandate], error) {
-	var data Mandate
-	return do(r.client, ctx, http.MethodPost, "/v3/payments/mandates", nil, &req, &data)
-}
-
 // TogglePartialSweep toggles the partial sweep setting of a mandate.
 func (r *DirectDebit) TogglePartialSweep(ctx context.Context, id string, req TogglePartialSweepRequest) (*Response[json.RawMessage], error) {
 	var data json.RawMessage

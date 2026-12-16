@@ -38,9 +38,11 @@ type LookupWatchlist struct {
 }
 
 // AccountNumberLookupRequest is the request body for a bank account
-// number lookup (name enquiry).
+// number lookup (name enquiry). The API requires the NIP institution code
+// (NipCode), returned as "nip_code" by BanksListingNip.
 type AccountNumberLookupRequest struct {
 	AccountNumber string `json:"account_number"`
+	NipCode       string `json:"nip_code,omitempty"`
 	BankCode      string `json:"bank_code,omitempty"`
 }
 
@@ -60,12 +62,12 @@ func (r *Lookup) AccountNumberLookup(ctx context.Context, req AccountNumberLooku
 }
 
 // HouseAddressVerificationRequest is the request body for a house address
-// verification.
+// verification. The API requires the electricity meter number associated
+// with the address.
 type HouseAddressVerificationRequest struct {
-	Address string `json:"address"`
-	City    string `json:"city,omitempty"`
-	State   string `json:"state,omitempty"`
-	LGA     string `json:"lga,omitempty"`
+	MeterNumber string `json:"meter_number,omitempty"`
+	DiscoCode   string `json:"disco_code,omitempty"`
+	Address     string `json:"address,omitempty"`
 }
 
 // HouseAddressVerification verifies a house address.
@@ -97,12 +99,13 @@ func (r *Lookup) CreditHistory(ctx context.Context, provider string, req CreditH
 // DriversLicenseLookupRequest is the request body for a driver's license
 // lookup.
 type DriversLicenseLookupRequest struct {
-	DriverLicenseNumber string `json:"driver_license_number,omitempty"`
-	PhoneNumber         string `json:"phone_number,omitempty"`
-	Email               string `json:"email,omitempty"`
-	FirstName           string `json:"first_name,omitempty"`
-	MiddleName          string `json:"middle_name,omitempty"`
-	LastName            string `json:"last_name,omitempty"`
+	LicenseNumber string `json:"license_number,omitempty"`
+	DateOfBirth   string `json:"date_of_birth,omitempty"`
+	PhoneNumber   string `json:"phone_number,omitempty"`
+	Email         string `json:"email,omitempty"`
+	FirstName     string `json:"first_name,omitempty"`
+	MiddleName    string `json:"middle_name,omitempty"`
+	LastName      string `json:"last_name,omitempty"`
 }
 
 // DriversLicenseLookup looks up a driver's license.
@@ -117,9 +120,8 @@ type InternationalPassportLookupRequest struct {
 	PassportNumber string `json:"passport_number,omitempty"`
 	Email          string `json:"email,omitempty"`
 	PhoneNumber    string `json:"phone_number,omitempty"`
-	FirstName      string `json:"first_name,omitempty"`
 	MiddleName     string `json:"middle_name,omitempty"`
-	LastName       string `json:"last_name,omitempty"`
+	LastName       string `json:"last_name"`
 }
 
 // InternationalPassportLookup looks up an international passport.
@@ -129,11 +131,13 @@ func (r *Lookup) InternationalPassportLookup(ctx context.Context, req Internatio
 }
 
 // MashupLookupRequest is the request body for a mashup (combined identity)
-// lookup.
+// lookup. The API currently requires NIN.
 type MashupLookupRequest struct {
-	Bvn string `json:"bvn,omitempty"`
-	Nrc string `json:"nrc,omitempty"`
-	Tin string `json:"tin,omitempty"`
+	Nin         string `json:"nin,omitempty"`
+	Bvn         string `json:"bvn,omitempty"`
+	DateOfBirth string `json:"date_of_birth,omitempty"`
+	Nrc         string `json:"nrc,omitempty"`
+	Tin         string `json:"tin,omitempty"`
 }
 
 // MashupLookup performs a mashup (combined identity) lookup.
@@ -163,7 +167,8 @@ func (r *Lookup) NinLookup(ctx context.Context, req NinLookupRequest) (*Response
 
 // TinLookupRequest is the request body for a TIN lookup.
 type TinLookupRequest struct {
-	Tin         string `json:"tin"`
+	Number      string `json:"number"`
+	Channel     string `json:"channel,omitempty"`
 	Email       string `json:"email,omitempty"`
 	PhoneNumber string `json:"phone_number,omitempty"`
 }

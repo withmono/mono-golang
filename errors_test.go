@@ -29,7 +29,7 @@ func TestErrorKindMapping(t *testing.T) {
 		t.Run(http.StatusText(tc.status), func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(tc.status)
-				io.WriteString(w, `{"status":`+strconv.Itoa(tc.status)+`,"success":false,"message":"boom","data":{"detail":"x"}}`)
+				_, _ = io.WriteString(w, `{"status":`+strconv.Itoa(tc.status)+`,"success":false,"message":"boom","data":{"detail":"x"}}`)
 			}))
 			defer srv.Close()
 
@@ -79,7 +79,7 @@ func TestNetworkError(t *testing.T) {
 func TestTimeoutError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(500 * time.Millisecond)
-		io.WriteString(w, envelopeOK)
+		_, _ = io.WriteString(w, envelopeOK)
 	}))
 	defer srv.Close()
 
@@ -96,7 +96,7 @@ func TestTimeoutError(t *testing.T) {
 func TestNonJSONErrorBody(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadGateway)
-		io.WriteString(w, "upstream oops")
+		_, _ = io.WriteString(w, "upstream oops")
 	}))
 	defer srv.Close()
 

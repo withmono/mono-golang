@@ -1,5 +1,20 @@
 package mono
 
+// ConnectCustomer identifies a customer when creating a Connect linking
+// session. When ID is supplied, Name and Email are optional.
+type ConnectCustomer struct {
+	ID    string `json:"id,omitempty"`
+	Name  string `json:"name,omitempty"`
+	Email string `json:"email,omitempty"`
+}
+
+// ConnectInstitution optionally pre-selects the customer's bank when
+// creating a Connect linking session.
+type ConnectInstitution struct {
+	ID         string `json:"id,omitempty"`
+	AuthMethod string `json:"auth_method,omitempty"`
+}
+
 // Connect groups the Mono Connect (account information service) operations.
 type Connect struct {
 	client *Client

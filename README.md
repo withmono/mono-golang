@@ -250,4 +250,4 @@ to the public API only land in major versions.
 
 ## License
 
-See your agreement with Mono for terms of use.
+[MIT](LICENSE)
